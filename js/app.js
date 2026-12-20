@@ -59,11 +59,11 @@
   }
 
   // Application State
-  const state = {
+const state = {
     brand: { ...deepClone(DEFAULTS.brand), ...loadJSON(STORAGE_KEYS.BRAND, {}) },
     categories: loadJSON(STORAGE_KEYS.CATEGORIES, DEFAULTS.categories),
-    products: loadJSON(STORAGE_KEYS.PRODUCTS, DEFAULTS.products),
-    promoCodes: loadJSON(STORAGE_KEYS.PROMOS, DEFAULTS.promoCodes),
+    products: [],
+    promoCodes: loadJSON(STORAGE_KEYS.PROMOS, DEFAULTS.PROMOS),
     cart: loadJSON(STORAGE_KEYS.CART, []),
     favorites: loadJSON(STORAGE_KEYS.FAVS, []),
     activePromo: loadJSON(STORAGE_KEYS.ACTIVE_PROMO, null),
@@ -76,7 +76,7 @@
     activeTrackerTimer: null,
     tempProductImage: '',
     tempLogoImage: ''
-  };
+};
 
   // DOM References
   const el = {
@@ -1966,19 +1966,40 @@
     });
   }
 
-  /* ----------------------------------------------------------
-     Initialize App
-     ---------------------------------------------------------- */
-  function init() {
-    if (state.activePromo && state.promoCodes[state.activePromo]) {
-      el.promoInput.value = state.activePromo;
-      el.promoFeedback.classList.remove('hidden');
-      el.promoFeedback.classList.add('ok');
-      el.promoFeedback.textContent = `✓ "${state.activePromo}" tətbiq edilib`;
-    }
-    refreshAllUI();
-    bindEvents();
+ /* ----------------------------------------------------------
+   Initialize App
+   ---------------------------------------------------------- */
+
+const GOOGLE_SHEETS_URL = "https://script.google.com/macros/s/AKfycbyvnVlwUbvzqhkkTvw-UFlfPKdeXS0KbhQJCFfekCT5dOw9iV_7euyRRkfpEpnncAE3/exec";
+
+async function init() {
+  if (state.activePromo && state.promoCodes[state.activePromo]) {
+    el.promoInput.value = state.activePromo;
+    el.promoFeedback.classList.remove('hidden');
+    el.promoFeedback.classList.add('ok');
+    el.promoFeedback.textContent = `✓ "${state.activePromo}" tətbiq edilib`;
   }
 
-  init();
-})();
+  bindEvents();
+
+  try {
+  const response = await fetch(GOOGLE_SHEETS_URL);
+
+  if (!response.ok) {
+    throw new Error('Məhsullar yüklənmədi');
+  }
+
+  const data = await response.json();
+
+  state.products = (data || []).map(product => ({
+    id: product.id,
+    name: product.name,
+    price: Number(product.price),
+    category: product.category,
+    image: product.image
+  }));
+
+} catch (error) {
+  console.error('Google Sheets xətası:', error);
+  showToast('Məhsullar yüklənmədi');
+}
