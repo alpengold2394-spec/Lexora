@@ -1970,9 +1970,10 @@ const state = {
    Initialize App
    ---------------------------------------------------------- */
 
-const GOOGLE_SHEETS_URL = "https://script.google.com/macros/s/AKfycbyvnVlwUbvzqhkkTvw-UFlfPKdeXS0KbhQJCFfekCT5dOw9iV_7euyRRkfpEpnncAE3/exec";
 
-async function init() {
+function init() {
+  state.products = loadJSON(STORAGE_KEYS.PRODUCTS, DEFAULTS.products || []);
+
   if (state.activePromo && state.promoCodes[state.activePromo]) {
     el.promoInput.value = state.activePromo;
     el.promoFeedback.classList.remove('hidden');
@@ -1981,25 +1982,8 @@ async function init() {
   }
 
   bindEvents();
-
-  try {
-  const response = await fetch(GOOGLE_SHEETS_URL);
-
-  if (!response.ok) {
-    throw new Error('Məhsullar yüklənmədi');
-  }
-
-  const data = await response.json();
-
-  state.products = (data || []).map(product => ({
-    id: product.id,
-    name: product.name,
-    price: Number(product.price),
-    category: product.category,
-    image: product.image
-  }));
-
-} catch (error) {
-  console.error('Google Sheets xətası:', error);
-  showToast('Məhsullar yüklənmədi');
+  refreshAllUI();
 }
+
+init();
+})();
